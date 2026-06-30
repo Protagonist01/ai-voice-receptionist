@@ -1,0 +1,158 @@
+{
+  "name": "Clear Skin Receptionist — Amara",
+  "model": {
+    "provider": "openai",
+    "model": "gpt-4o",
+    "fallbackModels": ["claude-3-5-sonnet-20241022"],
+    "temperature": 0.7,
+    "maxTokens": 1024,
+    "systemMessage": "{{SYSTEM_PROMPT}}"
+  },
+  "voice": {
+    "provider": "11labs",
+    "voiceId": "21m00Tcm4TlvDq8ikWAM",
+    "stability": 0.6,
+    "similarityBoost": 0.8,
+    "model": "eleven_turbo_v2_5",
+    "optimizeStreamingLatency": 3
+  },
+  "firstMessage": "Good morning, thank you for calling Clear Skin. This is Amara speaking — how may I help you today?",
+  "transcriber": {
+    "provider": "deepgram",
+    "model": "nova-2",
+    "language": "en"
+  },
+  "maxDurationSeconds": 600,
+  "silenceTimeoutSeconds": 30,
+  "responseDelaySeconds": 0.5,
+  "endCallFunctionEnabled": true,
+  "endCallMessage": "Thank you for calling Clear Skin. We look forward to seeing you. Have a lovely day.",
+  "hipaaEnabled": false,
+  "backgroundSound": "off",
+  "dialKeypadFunctionEnabled": false,
+  "serverUrl": "{{YOUR_WEBHOOK_URL}}/api/vapi-tools",
+  "serverUrlSecret": "{{YOUR_WEBHOOK_SECRET}}",
+  "analysisPlan": {
+    "summaryPrompt": "Summarise this call in 2-3 sentences. Include: caller name, service discussed, any booking made, and any follow-up actions required.",
+    "structuredDataPrompt": "Extract the following from the call transcript if mentioned: caller_name, phone_number, service_requested, preferred_date, preferred_time, booking_made (boolean), follow_up_required (boolean), notes.",
+    "structuredDataSchema": {
+      "type": "object",
+      "properties": {
+        "caller_name": {
+          "type": "string",
+          "description": "Full name of the caller"
+        },
+        "phone_number": {
+          "type": "string",
+          "description": "Caller's contact phone number"
+        },
+        "service_requested": {
+          "type": "string",
+          "description": "Treatment or service the caller enquired about"
+        },
+        "preferred_date": {
+          "type": "string",
+          "description": "Preferred appointment date mentioned by the caller"
+        },
+        "preferred_time": {
+          "type": "string",
+          "description": "Preferred appointment time mentioned by the caller"
+        },
+        "booking_made": {
+          "type": "boolean",
+          "description": "Whether a booking was successfully created during the call"
+        },
+        "follow_up_required": {
+          "type": "boolean",
+          "description": "Whether the team needs to follow up with the caller"
+        },
+        "notes": {
+          "type": "string",
+          "description": "Any additional notes or context from the call"
+        }
+      }
+    }
+  },
+  "tools": [
+    {
+      "type": "function",
+      "function": {
+        "name": "check_availability",
+        "description": "Check available appointment slots for a given treatment and date. Use this when a caller asks about availability for a specific date or date range.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "appointment_type_id": {
+              "type": "string",
+              "description": "Acuity appointment type ID for the requested treatment. Map from treatment name: Skin Analysis=skin_analysis, Clinical Facial=clinical_facial, Volume Treatment=volume_treatment, Expression Reset=expression_reset, Laser Renewal=laser_renewal, HydraRevive=hydrarevive, BioRevive=biorevive, Light Therapy=light_therapy"
+            },
+            "date": {
+              "type": "string",
+              "description": "Requested date in YYYY-MM-DD format"
+            },
+            "location": {
+              "type": "string",
+              "description": "Clinic location: london, dubai, or lagos. Default to london if not specified.",
+              "enum": ["london", "dubai", "lagos"]
+            }
+          },
+          "required": ["appointment_type_id", "date"]
+        }
+      },
+      "server": {
+        "url": "{{YOUR_WEBHOOK_URL}}/api/vapi-tools"
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "create_booking",
+        "description": "Book an appointment for a caller. Only use this after confirming the treatment, date, time, and caller's name. The phone number is normally auto-captured by the webhook from caller ID; only provide phone if the caller has explicitly confirmed it.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "appointment_type_id": {
+              "type": "string",
+              "description": "Acuity appointment type ID for the treatment being booked"
+            },
+            "datetime": {
+              "type": "string",
+              "description": "Appointment date and time in ISO 8601 format (e.g. 2026-04-01T10:00:00)"
+            },
+            "first_name": {
+              "type": "string",
+              "description": "Caller's first name"
+            },
+            "last_name": {
+              "type": "string",
+              "description": "Caller's last name"
+            },
+            "phone": {
+              "type": "string",
+              "description": "Caller's phone number, only needed if caller ID was not available"
+            },
+            "email": {
+              "type": "string",
+              "description": "Caller's email address (optional)"
+            },
+            "location": {
+              "type": "string",
+              "description": "Clinic location: london, dubai, or lagos",
+              "enum": ["london", "dubai", "lagos"]
+            }
+          },
+          "required": ["appointment_type_id", "datetime", "first_name", "last_name"]
+        }
+      },
+      "server": {
+        "url": "{{YOUR_WEBHOOK_URL}}/api/vapi-tools"
+      }
+    }
+  ],
+  "metadata": {
+    "brand": "Clear Skin",
+    "version": "1.0",
+    "agent_name": "Amara",
+    "description": "AI Voice Receptionist for Clear Skin aesthetic clinic demo"
+  }
+}
